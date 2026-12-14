@@ -60,7 +60,7 @@ pub struct AomEncoder {
 mod webrtc {
     use super::*;
 
-    const kUsageProfile: u32 = AOM_USAGE_REALTIME;
+    const kUsageProfile: u32 = 1;
     const kBitDepth: u32 = 8;
     const kLagInFrames: u32 = 0; // No look ahead.
     pub(super) const kTimeBaseDen: i64 = 1000;
@@ -140,62 +140,62 @@ mod webrtc {
         use aome_enc_control_id::*;
         macro_rules! call_ctl {
             ($ctx:expr, $av1e:expr, $arg:expr) => {{
-                call_aom_allow_err!(aom_codec_control($ctx, $av1e as i32, $arg));
+                call_aom_allow_err!(aom_codec_control_($ctx, $av1e as i32, $arg));
             }};
         }
 
-        call_ctl!(ctx, AOME_SET_CPUUSED, get_cpu_speed(cfg.g_w, cfg.g_h));
-        call_ctl!(ctx, AV1E_SET_ENABLE_CDEF, 1);
-        call_ctl!(ctx, AV1E_SET_ENABLE_TPL_MODEL, 0);
-        call_ctl!(ctx, AV1E_SET_DELTAQ_MODE, 0);
-        call_ctl!(ctx, AV1E_SET_ENABLE_ORDER_HINT, 0);
-        call_ctl!(ctx, AV1E_SET_AQ_MODE, 3);
-        call_ctl!(ctx, AOME_SET_MAX_INTRA_BITRATE_PCT, 300);
-        call_ctl!(ctx, AV1E_SET_COEFF_COST_UPD_FREQ, 3);
-        call_ctl!(ctx, AV1E_SET_MODE_COST_UPD_FREQ, 3);
-        call_ctl!(ctx, AV1E_SET_MV_COST_UPD_FREQ, 3);
+//         call_ctl!(ctx, AOME_SET_CPUUSED, get_cpu_speed(cfg.g_w, cfg.g_h));
+//         call_ctl!(ctx, AV1E_SET_ENABLE_CDEF, 1);
+//         call_ctl!(ctx, AV1E_SET_ENABLE_TPL_MODEL, 0);
+//         call_ctl!(ctx, AV1E_SET_DELTAQ_MODE, 0);
+//         call_ctl!(ctx, AV1E_SET_ENABLE_ORDER_HINT, 0);
+//         call_ctl!(ctx, AV1E_SET_AQ_MODE, 3);
+//         call_ctl!(ctx, AOME_SET_MAX_INTRA_BITRATE_PCT, 300);
+//         call_ctl!(ctx, AV1E_SET_COEFF_COST_UPD_FREQ, 3);
+//         call_ctl!(ctx, AV1E_SET_MODE_COST_UPD_FREQ, 3);
+//         call_ctl!(ctx, AV1E_SET_MV_COST_UPD_FREQ, 3);
         // kScreensharing
-        call_ctl!(ctx, AV1E_SET_TUNE_CONTENT, AOM_CONTENT_SCREEN);
-        call_ctl!(ctx, AV1E_SET_ENABLE_PALETTE, 1);
+//         call_ctl!(ctx, AV1E_SET_TUNE_CONTENT, AOM_CONTENT_SCREEN);
+//         call_ctl!(ctx, AV1E_SET_ENABLE_PALETTE, 1);
         let tile_set = if cfg.g_threads == 4 && cfg.g_w == 640 && (cfg.g_h == 360 || cfg.g_h == 480)
         {
             AV1E_SET_TILE_ROWS
         } else {
             AV1E_SET_TILE_COLUMNS
         };
-        call_ctl!(ctx, tile_set, tile_log2(cfg.g_threads));
-        call_ctl!(ctx, AV1E_SET_ROW_MT, 1);
-        call_ctl!(ctx, AV1E_SET_ENABLE_OBMC, 0);
-        call_ctl!(ctx, AV1E_SET_NOISE_SENSITIVITY, 0);
-        call_ctl!(ctx, AV1E_SET_ENABLE_WARPED_MOTION, 0);
-        call_ctl!(ctx, AV1E_SET_ENABLE_GLOBAL_MOTION, 0);
-        call_ctl!(ctx, AV1E_SET_ENABLE_REF_FRAME_MVS, 0);
-        call_ctl!(
-            ctx,
-            AV1E_SET_SUPERBLOCK_SIZE,
-            get_super_block_size(cfg.g_w, cfg.g_h, cfg.g_threads)
-        );
-        call_ctl!(ctx, AV1E_SET_ENABLE_CFL_INTRA, 0);
-        call_ctl!(ctx, AV1E_SET_ENABLE_SMOOTH_INTRA, 0);
-        call_ctl!(ctx, AV1E_SET_ENABLE_ANGLE_DELTA, 0);
-        call_ctl!(ctx, AV1E_SET_ENABLE_FILTER_INTRA, 0);
-        call_ctl!(ctx, AV1E_SET_INTRA_DEFAULT_TX_ONLY, 1);
-        call_ctl!(ctx, AV1E_SET_DISABLE_TRELLIS_QUANT, 1);
-        call_ctl!(ctx, AV1E_SET_ENABLE_DIST_WTD_COMP, 0);
-        call_ctl!(ctx, AV1E_SET_ENABLE_DIFF_WTD_COMP, 0);
-        call_ctl!(ctx, AV1E_SET_ENABLE_DUAL_FILTER, 0);
-        call_ctl!(ctx, AV1E_SET_ENABLE_INTERINTRA_COMP, 0);
-        call_ctl!(ctx, AV1E_SET_ENABLE_INTERINTRA_WEDGE, 0);
-        call_ctl!(ctx, AV1E_SET_ENABLE_INTRA_EDGE_FILTER, 0);
-        call_ctl!(ctx, AV1E_SET_ENABLE_INTRABC, 0);
-        call_ctl!(ctx, AV1E_SET_ENABLE_MASKED_COMP, 0);
-        call_ctl!(ctx, AV1E_SET_ENABLE_PAETH_INTRA, 0);
-        call_ctl!(ctx, AV1E_SET_ENABLE_QM, 0);
-        call_ctl!(ctx, AV1E_SET_ENABLE_RECT_PARTITIONS, 0);
-        call_ctl!(ctx, AV1E_SET_ENABLE_RESTORATION, 0);
-        call_ctl!(ctx, AV1E_SET_ENABLE_SMOOTH_INTERINTRA, 0);
-        call_ctl!(ctx, AV1E_SET_ENABLE_TX64, 0);
-        call_ctl!(ctx, AV1E_SET_MAX_REFERENCE_FRAMES, 3);
+//         call_ctl!(ctx, tile_set, tile_log2(cfg.g_threads));
+//         call_ctl!(ctx, AV1E_SET_ROW_MT, 1);
+//         call_ctl!(ctx, AV1E_SET_ENABLE_OBMC, 0);
+//         call_ctl!(ctx, AV1E_SET_NOISE_SENSITIVITY, 0);
+//         call_ctl!(ctx, AV1E_SET_ENABLE_WARPED_MOTION, 0);
+//         call_ctl!(ctx, AV1E_SET_ENABLE_GLOBAL_MOTION, 0);
+//         call_ctl!(ctx, AV1E_SET_ENABLE_REF_FRAME_MVS, 0);
+//         call_ctl!(
+//             ctx,
+//             AV1E_SET_SUPERBLOCK_SIZE,
+//             get_super_block_size(cfg.g_w, cfg.g_h, cfg.g_threads)
+//         );
+//         call_ctl!(ctx, AV1E_SET_ENABLE_CFL_INTRA, 0);
+//         call_ctl!(ctx, AV1E_SET_ENABLE_SMOOTH_INTRA, 0);
+//         call_ctl!(ctx, AV1E_SET_ENABLE_ANGLE_DELTA, 0);
+//         call_ctl!(ctx, AV1E_SET_ENABLE_FILTER_INTRA, 0);
+//         call_ctl!(ctx, AV1E_SET_INTRA_DEFAULT_TX_ONLY, 1);
+//         call_ctl!(ctx, AV1E_SET_DISABLE_TRELLIS_QUANT, 1);
+//         call_ctl!(ctx, AV1E_SET_ENABLE_DIST_WTD_COMP, 0);
+//         call_ctl!(ctx, AV1E_SET_ENABLE_DIFF_WTD_COMP, 0);
+//         call_ctl!(ctx, AV1E_SET_ENABLE_DUAL_FILTER, 0);
+//         call_ctl!(ctx, AV1E_SET_ENABLE_INTERINTRA_COMP, 0);
+//         call_ctl!(ctx, AV1E_SET_ENABLE_INTERINTRA_WEDGE, 0);
+//         call_ctl!(ctx, AV1E_SET_ENABLE_INTRA_EDGE_FILTER, 0);
+//         call_ctl!(ctx, AV1E_SET_ENABLE_INTRABC, 0);
+//         // call_ctl!(ctx, AV1E_SET_ENABLE_MASKED_COMP, 0);
+//         // call_ctl!(ctx, AV1E_SET_ENABLE_PAETH_INTRA, 0);
+//         call_ctl!(ctx, AV1E_SET_ENABLE_QM, 0);
+//         // call_ctl!(ctx, AV1E_SET_ENABLE_RECT_PARTITIONS, 0);
+//         call_ctl!(ctx, AV1E_SET_ENABLE_RESTORATION, 0);
+//         // call_ctl!(ctx, AV1E_SET_ENABLE_SMOOTH_INTERINTRA, 0);
+//         // call_ctl!(ctx, AV1E_SET_ENABLE_TX64, 0);
+//         // call_ctl!(ctx, AV1E_SET_MAX_REFERENCE_FRAMES, 3);
 
         Ok(())
     }
@@ -452,6 +452,7 @@ impl AomDecoder {
             w: 0,
             h: 0,
             allow_lowbitdepth: 1,
+            cfg: unsafe { std::mem::zeroed() },
         };
         call_aom!(aom_codec_dec_init_ver(
             &mut ctx,

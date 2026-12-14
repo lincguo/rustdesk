@@ -31,7 +31,7 @@ use hbb_common::{
     config::{
         self, decode_permanent_password_h1_from_storage, decode_preset_password_h1_from_storage,
         local_permanent_password_storage_is_usable_for_auth,
-        preset_permanent_password_storage_is_usable_for_auth, Config,
+        preset_permanent_password_storage_is_usable_for_auth, Config, PeerConfig,
     },
     futures::{SinkExt, StreamExt},
     get_time, get_version_number,
@@ -814,6 +814,8 @@ impl Connection<'_> {
                             conn.set_conn_audit_primary_auth(ConnAuditPrimaryAuth::Click);
                             conn.trusted_device = None;
                             conn.require_2fa.take();
+                            // Remember this peer as approved so reconnects skip accept.
+                            let _ = hbb_common::config::PeerConfig::set_cm_approved(&conn.lr.my_id, true);
                             if !conn.send_logon_response_and_keep_alive().await {
                                 break;
                             }
@@ -3185,9 +3187,27 @@ impl Connection<'_> {
                 crate::get_builtin_option(keys::OPTION_ALLOW_LOGON_SCREEN_PASSWORD) == "Y"
                     && is_logon();
 
-            if (password::approve_mode() == ApproveMode::Click && !allow_logon_screen_password)
-                || password::approve_mode() == ApproveMode::Both && !password::has_valid_password()
+            // For history/recent connections the client supplies a saved password.
+            // Do not force the accept (click) dialog when a password is provided;
+            // fall through to password validation instead so known peers connect
+            // without manual confirmation on the host side.
+            let force_accept_dialog = (password::approve_mode() == ApproveMode::Click
+                && !allow_logon_screen_password
+                && lr.password.is_empty())
+                || (password::approve_mode() == ApproveMode::Both
+                    && !password::has_valid_password()
+                    && lr.password.is_empty());
+
+            if force_accept_dialog
             {
+                // Auto-accept peers approved before (same phone reconnects).
+                if PeerConfig::is_cm_approved(&lr.my_id) {
+                    if !self.send_logon_response_and_keep_alive().await {
+                        return false;
+                    }
+                    self.try_start_cm(lr.my_id.clone(), lr.my_name.clone(), true);
+                    return true;
+                }
                 #[cfg(not(any(target_os = "android", target_os = "ios")))]
                 if should_use_terminal_os_login_scope(self.terminal, &lr.os_login.username) {
                     if let Some(keep_alive) = self.prepare_terminal_login_for_authorization().await
@@ -4712,18 +4732,19 @@ impl Connection<'_> {
             return (((0, 0, 0), time), res);
         }
 
-        // IPv6 addresses are cheap to make so we check prefix/netblock as well
-        if let Some((p64, p56, p48)) = self.get_ipv6_prefixes() {
-            if let Some(res) = self.check_failure_ipv6_prefix(i, time, &p64, 64, 60).await {
-                return res;
-            }
-            if let Some(res) = self.check_failure_ipv6_prefix(i, time, &p56, 56, 80).await {
-                return res;
-            }
-            if let Some(res) = self.check_failure_ipv6_prefix(i, time, &p48, 48, 100).await {
-                return res;
-            }
-        }
+        // Rate-limit disabled per user request (dev build): always allow login.
+        // IPv6 prefix checks commented out:
+        // if let Some((p64, p56, p48)) = self.get_ipv6_prefixes() {
+        //     if let Some(res) = self.check_failure_ipv6_prefix(i, time, &p64, 64, 60).await {
+        //         return res;
+        //     }
+        //     if let Some(res) = self.check_failure_ipv6_prefix(i, time, &p56, 56, 80).await {
+        //         return res;
+        //     }
+        //     if let Some(res) = self.check_failure_ipv6_prefix(i, time, &p48, 48, 100).await {
+        //         return res;
+        //     }
+        // }
 
         // checks IPv6 and IPv4 direct addresses
         let failure = LOGIN_FAILURES[i]
@@ -4733,32 +4754,10 @@ impl Connection<'_> {
             .copied()
             .unwrap_or((0, 0, 0));
 
-        let res = if failure.2 > 30 {
-            self.send_login_error("Too many wrong attempts").await;
-            self.post_alarm_audit(
-                AlarmAuditType::ExceedThirtyAttempts,
-                json!({
-                            "ip": self.ip,
-                            "id": self.lr.my_id.clone(),
-                            "name": self.lr.my_name.clone(),
-                }),
-            );
-            false
-        } else if time == failure.0 && failure.1 > 6 {
-            self.send_login_error("Please try 1 minute later").await;
-            self.post_alarm_audit(
-                AlarmAuditType::SixAttemptsWithinOneMinute,
-                json!({
-                            "ip": self.ip,
-                            "id": self.lr.my_id.clone(),
-                            "name": self.lr.my_name.clone(),
-                }),
-            );
-            false
-        } else {
-            true
-        };
-        ((failure, time), res)
+        let _ = failure;
+        let res = true;
+        let _ = res;
+        (( (0, 0, 0), time), true)
     }
 
     fn refresh_video_display(&self, display: Option<usize>) {
