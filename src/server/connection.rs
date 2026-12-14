@@ -814,7 +814,7 @@ impl Connection<'_> {
                             conn.set_conn_audit_primary_auth(ConnAuditPrimaryAuth::Click);
                             conn.trusted_device = None;
                             conn.require_2fa.take();
-                            // Remember this peer as approved so reconnects skip accept.
+                            // Remember this peer as approved so reconnects skip accept. (v2)
                             {
                                 let mut cfg = hbb_common::config::PeerConfig::load(&conn.lr.my_id);
                                 cfg.options.insert("cm_approved".to_string(), "Y".to_string());
