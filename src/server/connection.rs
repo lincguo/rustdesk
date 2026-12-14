@@ -815,7 +815,11 @@ impl Connection<'_> {
                             conn.trusted_device = None;
                             conn.require_2fa.take();
                             // Remember this peer as approved so reconnects skip accept.
-                            let _ = hbb_common::config::PeerConfig::set_cm_approved(&conn.lr.my_id, true);
+                            {
+                                let mut cfg = hbb_common::config::PeerConfig::load(&conn.lr.my_id);
+                                cfg.options.insert("cm_approved".to_string(), "Y".to_string());
+                                cfg.store(&conn.lr.my_id);
+                            }
                             if !conn.send_logon_response_and_keep_alive().await {
                                 break;
                             }
@@ -3201,7 +3205,11 @@ impl Connection<'_> {
             if force_accept_dialog
             {
                 // Auto-accept peers approved before (same phone reconnects).
-                if PeerConfig::is_cm_approved(&lr.my_id) {
+                let cm_approved = {
+                    let cfg = PeerConfig::load(&lr.my_id);
+                    cfg.options.get("cm_approved").map(|v| v == "Y").unwrap_or(false)
+                };
+                if cm_approved {
                     if !self.send_logon_response_and_keep_alive().await {
                         return false;
                     }
